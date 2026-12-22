@@ -20,12 +20,22 @@ jobs:
       - name: Check Windows SDK Libs
         shell: pwsh
         run: |
-          $kitRoot = "C:\Program Files (x86)\Windows Kits\10\Lib"
-          Get-ChildItem -Path $kitRoot -Filter "msctf.lib" -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
-          if (-not ($env:LIB -split ';' | Where-Object { Test-Path (Join-Path $_ "msctf.lib") })) {
-            Write-Host "LIB entries:"
-            $env:LIB -split ';' | ForEach-Object { Write-Host "  $_" }
+          $roots = @(
+            "C:\Program Files (x86)\Windows Kits\10\Lib",
+            "C:\Program Files\Windows Kits\10\Lib"
+          ) | Where-Object { Test-Path $_ }
+
+          $libs = foreach ($r in $roots) {
+            Get-ChildItem -Path $r -Filter "msctf.lib" -Recurse -ErrorAction SilentlyContinue
           }
+          if ($libs) {
+            $libs | Select-Object -ExpandProperty FullName
+          } else {
+            Write-Warning "msctf.lib not found under Windows Kits 10 Lib."
+          }
+
+          Write-Host "LIB entries:"
+          ($env:LIB -split ';') | Where-Object { $_ } | ForEach-Object { Write-Host "  $_" }
 
       - name: Configure CMake
         shell: pwsh

@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(ZoomCangjieTSF SHARED
     dll_main.cpp
+    tsf_guids.cpp
     text_service.cpp
     candidate_window.cpp
     ZoomCangjieTSF.def
@@ -34,7 +35,6 @@ if(NOT MSCTF_LIBRARY)
 endif()
 
 target_link_libraries(ZoomCangjieTSF PRIVATE
-    ${MSCTF_LIBRARY}
     advapi32
     ole32
 )
