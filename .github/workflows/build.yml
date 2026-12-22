@@ -16,10 +16,26 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          sdk: 10.0.26100.0
+
+      - name: Find msctf.lib
+        shell: pwsh
+        run: |
+          $kitRoot = "C:\Program Files (x86)\Windows Kits\10\Lib"
+          $lib = Get-ChildItem -Path $kitRoot -Filter "msctf.lib" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match "\\um\\x64\\msctf\.lib$" } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $lib) {
+            Get-ChildItem -Path $kitRoot -Directory | Select-Object -ExpandProperty Name
+            throw "msctf.lib (x64) not found"
+          }
+          Write-Host "Using: $lib"
+          "MSCTF_LIB=$lib" >> $env:GITHUB_ENV
 
       - name: Configure CMake
         shell: pwsh
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DMSCTF_LIB="$env:MSCTF_LIB"
 
       - name: Build Release DLL
         shell: pwsh
