@@ -1,0 +1,30 @@
+name: Build ZoomCangjieTSF
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC Developer Shell
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake
+        cmake -S . -B build -A x64
+
+      - name: Build Release DLL
+        cmake --build build --config Release
+
+      - name: Upload DLL Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZoomCangjieTSF-x64
+          path: build/Release/ZoomCangjieTSF.dll
