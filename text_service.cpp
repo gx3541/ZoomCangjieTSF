@@ -1,6 +1,59 @@
-#include <cwctype>
 #include "text_service.h"
 #include "guids.h"
+#include <cwctype>
+#include <new>
+
+namespace {
+class CommitEditSession : public ITfEditSession {
+public:
+    CommitEditSession(ITfContext* pContext, const std::wstring& text)
+        : m_refCount(1), m_pContext(pContext), m_text(text) {
+        if (m_pContext) m_pContext->AddRef();
+    }
+    ~CommitEditSession() {
+        if (m_pContext) m_pContext->Release();
+    }
+
+    STDMETHODIMP QueryInterface(REFIID riid, void** ppvObj) override {
+        if (!ppvObj) return E_INVALIDARG;
+        if (IsEqualIID(riid, IID_IUnknown) || IsEqualIID(riid, IID_ITfEditSession)) {
+            *ppvObj = static_cast<ITfEditSession*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *ppvObj = nullptr;
+        return E_NOINTERFACE;
+    }
+
+    STDMETHODIMP_(ULONG) AddRef() override {
+        return InterlockedIncrement(&m_refCount);
+    }
+
+    STDMETHODIMP_(ULONG) Release() override {
+        LONG c = InterlockedDecrement(&m_refCount);
+        if (c == 0) delete this;
+        return c;
+    }
+
+    STDMETHODIMP DoEditSession(TfEditCookie ec) override {
+        if (!m_pContext) return E_FAIL;
+        TF_SELECTION sel = {};
+        ULONG fetched = 0;
+        if (SUCCEEDED(m_pContext->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &sel, &fetched)) && fetched > 0 && sel.range) {
+            sel.range->SetText(ec, 0, m_text.c_str(), static_cast<LONG>(m_text.size()));
+            sel.range->Collapse(ec, TF_AE_END);
+            m_pContext->SetSelection(ec, 1, &sel);
+            sel.range->Release();
+        }
+        return S_OK;
+    }
+
+private:
+    LONG m_refCount;
+    ITfContext* m_pContext;
+    std::wstring m_text;
+};
+} // namespace
 
 ZoomCangjieTextService::ZoomCangjieTextService(HINSTANCE hInstance)
     : m_hInstance(hInstance) {
@@ -120,7 +173,7 @@ STDMETHODIMP ZoomCangjieTextService::OnKeyDown(ITfContext* pic, WPARAM wParam, L
 
     if (wParam >= 'A' && wParam <= 'Z') {
         if (m_codeBuffer.size() < 5) {
-            m_codeBuffer.push_back(static_cast<wchar_t>(towlower(static_cast<wint_t>(wParam))));
+            m_codeBuffer.push_back(static_cast<wchar_t>(std::towlower(static_cast<wint_t>(wParam))));
             UpdateCompositionAndCandidate(pic);
         }
         *pfEaten = TRUE;
@@ -203,24 +256,9 @@ void ZoomCangjieTextService::SetCandidateScale(int scalePercent) {
 }
 
 POINT ZoomCangjieTextService::GetCaretScreenPos(ITfContext* pic) {
+    UNREFERENCED_PARAMETER(pic);
     POINT pt = { 200, 200 };
     GetCursorPos(&pt);
-
-    ITfContextView* pView = nullptr;
-    if (pic && SUCCEEDED(pic->GetActiveView(&pView))) {
-        TF_SELECTION sel = {};
-        ULONG fetched = 0;
-        if (SUCCEEDED(pView->GetSelection(TF_DEFAULT_EDIT_COOKIE, TF_DEFAULT_SELECTION, 1, &sel, &fetched)) && fetched > 0) {
-            RECT rc = {};
-            BOOL clipped = FALSE;
-            if (SUCCEEDED(pView->GetTextExt(TF_DEFAULT_EDIT_COOKIE, sel.range, &rc, &clipped))) {
-                pt.x = rc.left;
-                pt.y = rc.bottom;
-            }
-            if (sel.range) sel.range->Release();
-        }
-        pView->Release();
-    }
     return pt;
 }
 
@@ -232,14 +270,12 @@ HRESULT ZoomCangjieTextService::UpdateCompositionAndCandidate(ITfContext* pic) {
 }
 
 HRESULT ZoomCangjieTextService::CommitText(ITfContext* pic, const std::wstring& text) {
-    if (pic) {
-        TF_SELECTION sel = {};
-        ULONG fetched = 0;
-        if (SUCCEEDED(pic->GetSelection(TF_DEFAULT_EDIT_COOKIE, TF_DEFAULT_SELECTION, 1, &sel, &fetched)) && fetched > 0) {
-            sel.range->SetText(TF_DEFAULT_EDIT_COOKIE, 0, text.c_str(), static_cast<LONG>(text.size()));
-            sel.range->Collapse(TF_DEFAULT_EDIT_COOKIE, TF_AE_END);
-            pic->SetSelection(TF_DEFAULT_EDIT_COOKIE, 1, &sel);
-            sel.range->Release();
+    if (pic && m_clientId != TF_CLIENTID_NULL) {
+        auto* pSession = new (std::nothrow) CommitEditSession(pic, text);
+        if (pSession) {
+            HRESULT hrSession = S_OK;
+            pic->RequestEditSession(m_clientId, pSession, TF_ES_ASYNCDONTCARE | TF_ES_READWRITE, &hrSession);
+            pSession->Release();
         }
     }
     m_codeBuffer.clear();
