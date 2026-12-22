@@ -7,62 +7,92 @@
 class CangjieTable {
 public:
     static wchar_t CharToRadical(wchar_t ch) {
-        static const std::unordered_map<wchar_t, wchar_t> radicals = {
-            {L'a', L'日'}, {L'b', L'月'}, {L'c', L'金'}, {L'd', L'木'}, {L'e', L'水'},
-            {L'f', L'火'}, {L'g', L'土'}, {L'h', L'竹'}, {L'i', L'戈'}, {L'j', L'十'},
-            {L'k', L'大'}, {L'l', L'中'}, {L'm', L'一'}, {L'n', L'弓'}, {L'o', L'人'},
-            {L'p', L'心'}, {L'q', L'手'}, {L'r', L'口'}, {L's', L'屍'}, {L't', L'廿'},
-            {L'u', L'山'}, {L'v', L'女'}, {L'w', L'田'}, {L'x', L'難'}, {L'y', L'卜'},
-            {L'z', L'重'}
-        };
-        wchar_t lower = static_cast<wchar_t>(std::towlower(static_cast<wint_t>(ch)));
-        auto it = radicals.find(lower);
-        return (it != radicals.end()) ? it->second : 0;
+        static const std::unordered_map<wchar_t, wchar_t> radicals = []() {
+            std::unordered_map<wchar_t, wchar_t> m;
+            m.reserve(26);
+            m.emplace(L'a', L'日');
+            m.emplace(L'b', L'月');
+            m.emplace(L'c', L'金');
+            m.emplace(L'd', L'木');
+            m.emplace(L'e', L'水');
+            m.emplace(L'f', L'火');
+            m.emplace(L'g', L'土');
+            m.emplace(L'h', L'竹');
+            m.emplace(L'i', L'戈');
+            m.emplace(L'j', L'十');
+            m.emplace(L'k', L'大');
+            m.emplace(L'l', L'中');
+            m.emplace(L'm', L'一');
+            m.emplace(L'n', L'弓');
+            m.emplace(L'o', L'人');
+            m.emplace(L'p', L'心');
+            m.emplace(L'q', L'手');
+            m.emplace(L'r', L'口');
+            m.emplace(L's', L'屍');
+            m.emplace(L't', L'廿');
+            m.emplace(L'u', L'山');
+            m.emplace(L'v', L'女');
+            m.emplace(L'w', L'田');
+            m.emplace(L'x', L'難');
+            m.emplace(L'y', L'卜');
+            m.emplace(L'z', L'重');
+            return m;
+        }();
+
+        const wchar_t lower = static_cast<wchar_t>(std::towlower(static_cast<wint_t>(ch)));
+        const auto it = radicals.find(lower);
+        return (it != radicals.end()) ? it->second : L'\0';
     }
 
     static std::wstring CodeToRadicals(const std::wstring& code) {
         std::wstring out;
+        out.reserve(code.size());
         for (wchar_t ch : code) {
-            wchar_t r = CharToRadical(ch);
-            if (r) out.push_back(r);
+            const wchar_t r = CharToRadical(ch);
+            if (r != L'\0') {
+                out.push_back(r);
+            }
         }
         return out;
     }
 
     std::vector<wchar_t> Lookup(const std::wstring& code) const {
-        static const std::unordered_map<std::wstring, std::vector<wchar_t>> table = {
-            {L"a",    std::vector<wchar_t>{L'日', L'曰'}},
-            {L"b",    std::vector<wchar_t>{L'月', L'朋'}},
-            {L"c",    std::vector<wchar_t>{L'金', L'鑫'}},
-            {L"d",    std::vector<wchar_t>{L'木', L'林'}},
-            {L"e",    std::vector<wchar_t>{L'水', L'泉'}},
-            {L"f",    std::vector<wchar_t>{L'火', L'炎'}},
-            {L"g",    std::vector<wchar_t>{L'土', L'圭'}},
-            {L"h",    std::vector<wchar_t>{L'竹', L'竿'}},
-            {L"i",    std::vector<wchar_t>{L'戈', L'戎'}},
-            {L"j",    std::vector<wchar_t>{L'十', L'千'}},
-            {L"k",    std::vector<wchar_t>{L'大', L'太'}},
-            {L"l",    std::vector<wchar_t>{L'中', L'串'}},
-            {L"m",    std::vector<wchar_t>{L'一', L'丁'}},
-            {L"n",    std::vector<wchar_t>{L'弓', L'弗'}},
-            {L"o",    std::vector<wchar_t>{L'人', L'入'}},
-            {L"p",    std::vector<wchar_t>{L'心', L'必'}},
-            {L"q",    std::vector<wchar_t>{L'手', L'拜'}},
-            {L'r',    std::vector<wchar_t>{L'口', L'品'}},
-            {L"s",    std::vector<wchar_t>{L'屍', L'尺'}},
-            {L"t",    std::vector<wchar_t>{L'廿', L'共'}},
-            {L"u",    std::vector<wchar_t>{L'山', L'岳'}},
-            {L"v",    std::vector<wchar_t>{L'女', L'好'}},
-            {L"w",    std::vector<wchar_t>{L'田', L'由'}},
-            {L"y",    std::vector<wchar_t>{L'卜', L'占'}},
-            {L"oi",   std::vector<wchar_t>{L'休', L'伙', L'件'}},
-            {L"hqi",  std::vector<wchar_t>{L'香', L'科'}},
-            {L"omr",  std::vector<wchar_t>{L'今', L'合', L'命'}},
-            {L"tbc",  std::vector<wchar_t>{L'青', L'靜', L'睛'}},
-            {L"yr",   std::vector<wchar_t>{L'點', L'占', L'卓'}}
-        };
+        static const std::unordered_map<std::wstring, std::vector<wchar_t>> table = []() {
+            std::unordered_map<std::wstring, std::vector<wchar_t>> t;
+            t.reserve(32);
+            t[L"a"]    = {L'日', L'曰'};
+            t[L"b"]    = {L'月', L'朋'};
+            t[L"c"]    = {L'金', L'鑫'};
+            t[L"d"]    = {L'木', L'林'};
+            t[L"e"]    = {L'水', L'泉'};
+            t[L"f"]    = {L'火', L'炎'};
+            t[L"g"]    = {L'土', L'圭'};
+            t[L"h"]    = {L'竹', L'竿'};
+            t[L"i"]    = {L'戈', L'戎'};
+            t[L"j"]    = {L'十', L'千'};
+            t[L"k"]    = {L'大', L'太'};
+            t[L"l"]    = {L'中', L'串'};
+            t[L"m"]    = {L'一', L'丁'};
+            t[L"n"]    = {L'弓', L'弗'};
+            t[L"o"]    = {L'人', L'入'};
+            t[L"p"]    = {L'心', L'必'};
+            t[L"q"]    = {L'手', L'拜'};
+            t[L"r"]    = {L'口', L'品'};
+            t[L"s"]    = {L'屍', L'尺'};
+            t[L"t"]    = {L'廿', L'共'};
+            t[L"u"]    = {L'山', L'岳'};
+            t[L"v"]    = {L'女', L'好'};
+            t[L"w"]    = {L'田', L'由'};
+            t[L"y"]    = {L'卜', L'占'};
+            t[L"oi"]   = {L'休', L'伙', L'件'};
+            t[L"hqi"]  = {L'香', L'科'};
+            t[L"omr"]  = {L'今', L'合', L'命'};
+            t[L"tbc"]  = {L'青', L'靜', L'睛'};
+            t[L"yr"]   = {L'點', L'占', L'卓'};
+            return t;
+        }();
 
-        auto it = table.find(code);
+        const auto it = table.find(code);
         return (it != table.end()) ? it->second : std::vector<wchar_t>{};
     }
 };
