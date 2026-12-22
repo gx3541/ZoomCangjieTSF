@@ -1,4 +1,3 @@
-#define NOMINMAX
 #include "candidate_window.h"
 #include "guids.h"
 #include <algorithm>
