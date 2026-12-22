@@ -3,13 +3,17 @@ project(ZoomCangjieTSF LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(ZoomCangjieTSF SHARED
     dll_main.cpp
     tsf_guids.cpp
     text_service.cpp
     candidate_window.cpp
-    ZoomCangjieTSF.def
+)
+
+target_include_directories(ZoomCangjieTSF PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 target_compile_definitions(ZoomCangjieTSF PRIVATE
@@ -19,22 +23,26 @@ target_compile_definitions(ZoomCangjieTSF PRIVATE
     NOMINMAX
 )
 
-file(GLOB SDK_UM_X64_DIRS
-    "C:/Program Files (x86)/Windows Kits/10/Lib/*/um/x64"
-)
-list(SORT SDK_UM_X64_DIRS ORDER DESCENDING)
-
-find_library(MSCTF_LIBRARY
-    NAMES msctf
-    PATHS ${SDK_UM_X64_DIRS}
-    NO_DEFAULT_PATH
-)
-
-if(NOT MSCTF_LIBRARY)
-    set(MSCTF_LIBRARY "msctf")
+if(MSVC)
+    target_compile_options(ZoomCangjieTSF PRIVATE
+        /utf-8
+        /W4
+        /EHsc
+    )
+    target_link_options(ZoomCangjieTSF PRIVATE
+        /MACHINE:X64
+    )
 endif()
 
 target_link_libraries(ZoomCangjieTSF PRIVATE
-    advapi32
     ole32
+    uuid
+    msctf
+    user32
+    gdi32
+)
+
+set_target_properties(ZoomCangjieTSF PROPERTIES
+    OUTPUT_NAME "ZoomCangjieTSF"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Release"
 )
