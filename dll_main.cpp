@@ -5,8 +5,7 @@
 #include <new>
 
 #include "guids.h"
-// 若你的文字服務類別宣告在獨立標頭檔，取消下行註解並對齊名稱：
-// #include "text_service.h"
+#include "text_service.h"
 
 namespace {
 
@@ -196,27 +195,6 @@ HRESULT UnregisterTsfProfile(REFCLSID rclsid) {
     return hr;
 }
 
-// 方案 A：直接在匿名命名空間內實作，若 text_service.cpp 裡的類別名稱不同請同步修改
-HRESULT CreateZoomCangjieTextService(IUnknown* pUnkOuter, REFIID riid, void** ppvObj) {
-    if (!ppvObj) {
-        return E_POINTER;
-    }
-    *ppvObj = nullptr;
-
-    if (pUnkOuter != nullptr) {
-        return CLASS_E_NOAGGREGATION;
-    }
-
-    auto* service = new (std::nothrow) ZoomCangjieTextService();
-    if (!service) {
-        return E_OUTOFMEMORY;
-    }
-
-    const HRESULT hr = service->QueryInterface(riid, ppvObj);
-    service->Release();
-    return hr;
-}
-
 class ZoomCangjieClassFactory final : public IClassFactory {
 public:
     ZoomCangjieClassFactory() : refCount_(1) {
@@ -260,7 +238,15 @@ public:
         if (pUnkOuter != nullptr && !IsEqualIID(riid, IID_IUnknown)) {
             return CLASS_E_NOAGGREGATION;
         }
-        return CreateZoomCangjieTextService(pUnkOuter, riid, ppvObject);
+
+        auto* service = new (std::nothrow) ZoomCangjieTextService(g_hModule);
+        if (!service) {
+            return E_OUTOFMEMORY;
+        }
+
+        const HRESULT hr = service->QueryInterface(riid, ppvObject);
+        service->Release();
+        return hr;
     }
 
     HRESULT STDMETHODCALLTYPE LockServer(BOOL fLock) override {
