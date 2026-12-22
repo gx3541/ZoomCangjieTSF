@@ -1,8 +1,8 @@
-#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <objbase.h>
 #include <msctf.h>
 #include <cwchar>
+#include <new>
 
 #include "guids.h"
 
