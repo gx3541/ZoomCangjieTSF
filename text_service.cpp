@@ -41,7 +41,7 @@ public:
         ULONG fetched = 0;
         if (SUCCEEDED(m_pContext->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &sel, &fetched)) && fetched > 0 && sel.range) {
             sel.range->SetText(ec, 0, m_text.c_str(), static_cast<LONG>(m_text.size()));
-            sel.range->Collapse(ec, TF_AE_END);
+            sel.range->Collapse(ec, static_cast<TfAnchor>(TF_AE_END));
             m_pContext->SetSelection(ec, 1, &sel);
             sel.range->Release();
         }
