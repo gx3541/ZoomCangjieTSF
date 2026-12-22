@@ -1,6 +1,8 @@
+#define NOMINMAX
 #include "candidate_window.h"
 #include "guids.h"
 #include <algorithm>
+#include <cstdio>
 
 static const wchar_t* kCandWndClass = L"ZoomCangjieCandidateWndClass";
 
@@ -90,12 +92,12 @@ void CandidateWindow::ShowAt(POINT caretPt, const std::wstring& code, const std:
     m_candidates = candidates;
 
     double factor = m_scalePercent / 100.0;
-    int candCount = static_cast<int>(std::min<size_t>(m_candidates.size(), 9));
+    int candCount = static_cast<int>((std::min)(m_candidates.size(), static_cast<size_t>(9)));
     int itemWidth = static_cast<int>(56 * factor);
     int headerHeight = static_cast<int>(30 * factor);
     int candHeight = static_cast<int>(44 * factor);
 
-    int width = std::max(static_cast<int>(260 * factor), candCount * itemWidth + static_cast<int>(24 * factor));
+    int width = (std::max)(static_cast<int>(260 * factor), candCount * itemWidth + static_cast<int>(24 * factor));
     int height = headerHeight + candHeight + static_cast<int>(16 * factor);
 
     SetWindowPos(m_hwnd, HWND_TOPMOST, caretPt.x, caretPt.y + 24, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -159,7 +161,7 @@ void CandidateWindow::OnPaint(HDC hdc) {
     int y = static_cast<int>(34 * factor);
     int stepX = static_cast<int>(54 * factor);
 
-    size_t limit = std::min<size_t>(m_candidates.size(), 9);
+    size_t limit = (std::min)(m_candidates.size(), static_cast<size_t>(9));
     for (size_t i = 0; i < limit; ++i) {
         wchar_t buf[8];
         swprintf_s(buf, L"%zu.%lc", i + 1, m_candidates[i]);
